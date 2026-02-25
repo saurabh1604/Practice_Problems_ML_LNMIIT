@@ -1,0 +1,397 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\title{Machine Learning Practice Problems: Ensembles and Trees}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Practice Problems}
+
+Below are 10 practice problems focused on Decision Trees, Bagging, Random Forests, and the Bias-Variance Tradeoff. Each problem is followed by a detailed step-by-step solution.
+
+\vspace{1cm}
+
+% --- Question 1 ---
+\noindent\textbf{Question 1: Variance Reduction in Bagging (Total: 10 Marks)}
+
+Bagging (Bootstrap Aggregating) aims to reduce the variance of a high-variance estimator (like a Decision Tree) by averaging multiple models.
+
+\textbf{Part A (5 Marks):} Let $Z_1, Z_2, \dots, Z_B$ be $B$ identically distributed random variables (representing the predictions of individual trees) with variance $\sigma^2$ and positive pairwise correlation coefficient $\rho$ (i.e., $\text{Corr}(Z_i, Z_j) = \rho$ for $i \neq j$).
+Derive the mathematical formula for the variance of the average prediction, $\bar{Z} = \frac{1}{B} \sum_{i=1}^B Z_i$.
+
+\textbf{Part B (5 Marks):} Based on your derived formula, analyze the behavior of $\text{Var}(\bar{Z})$ as the number of trees $B \to \infty$. Explain why simply increasing $B$ in standard Bagging has a limit to its effectiveness if the trees are highly correlated, and how Random Forest addresses this specific term.
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 1:}
+
+\textbf{Part A:}
+We want to find the variance of the sum $\bar{Z} = \frac{1}{B} \sum_{i=1}^B Z_i$.
+Using the property of variance of a sum of correlated variables:
+\[
+\text{Var}\left( \sum_{i=1}^B Z_i \right) = \sum_{i=1}^B \text{Var}(Z_i) + \sum_{i \neq j} \text{Cov}(Z_i, Z_j)
+\]
+Since all $Z_i$ have variance $\sigma^2$, the first term is $B \sigma^2$.
+The covariance between any pair $(Z_i, Z_j)$ is given by $\text{Cov}(Z_i, Z_j) = \rho \sqrt{\text{Var}(Z_i)\text{Var}(Z_j)} = \rho \sigma^2$.
+There are $B(B-1)$ pairs where $i \neq j$.
+Thus:
+\[
+\text{Var}\left( \sum_{i=1}^B Z_i \right) = B\sigma^2 + B(B-1)\rho\sigma^2
+\]
+Now, for the average $\bar{Z}$, we have the factor $(1/B)^2$ outside the variance:
+\[
+\text{Var}(\bar{Z}) = \frac{1}{B^2} \left[ B\sigma^2 + B(B-1)\rho\sigma^2 \right]
+\]
+\[
+\text{Var}(\bar{Z}) = \frac{\sigma^2}{B} + \frac{B-1}{B}\rho\sigma^2
+\]
+\[
+\text{Var}(\bar{Z}) = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2
+\]
+
+\textbf{Part B:}
+Taking the limit as $B \to \infty$:
+\[
+\lim_{B \to \infty} \text{Var}(\bar{Z}) = \rho\sigma^2 + 0 = \rho\sigma^2
+\]
+This shows that the variance of the ensemble can strictly never be reduced below $\rho\sigma^2$, regardless of how many trees ($B$) are added. The correlation $\rho$ between trees acts as a floor for variance reduction.
+Standard Bagging constructs trees on bootstrap samples, which are naturally correlated because the datasets overlap significantly. Random Forest addresses this by introducing \textit{feature subsampling} (selecting a random subset of $m$ features at each split). This de-correlates the trees (reduces $\rho$), allowing the ensemble variance to drop further than standard Bagging.
+
+\newpage
+
+% --- Question 2 ---
+\noindent\textbf{Question 2: Entropy vs. Gini Impurity (Total: 10 Marks)}
+
+Decision Trees use impurity measures to determine the best splits. Two common measures for a node with classes $k \in \{1, \dots, K\}$ occurring with probabilities $p_k$ are Entropy ($H$) and Gini Index ($G$).
+
+\textbf{Part A (5 Marks):} Consider a binary classification problem (Classes 0 and 1). Let $p$ be the proportion of Class 1. Write the formulas for Entropy $H(p)$ and Gini $G(p)$. Calculate both values for a node where $p=0.8$ (using base 2 for log). Which measure penalizes "impurity" more aggressively?
+
+\textbf{Part B (5 Marks):} Mathematically, the Gini Index can be interpreted as the expected error rate if we classify a randomly selected item according to the class distribution of the node. Prove this interpretation. (Hint: Consider the probability of misclassification if we assign a label randomly based on $p_k$).
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 2:}
+
+\textbf{Part A:}
+For binary classification with $p = P(\text{Class } 1)$ and $1-p = P(\text{Class } 0)$:
+\begin{itemize}
+    \item \textbf{Entropy:} $H(p) = -p \log_2(p) - (1-p) \log_2(1-p)$
+    \item \textbf{Gini:} $G(p) = 1 - (p^2 + (1-p)^2) = 2p(1-p)$
+\end{itemize}
+Substituting $p=0.8$:
+\[
+H(0.8) = -0.8 \log_2(0.8) - 0.2 \log_2(0.2)
+\]
+Using $\log_2(0.8) \approx -0.3219$ and $\log_2(0.2) \approx -2.3219$:
+\[
+H(0.8) \approx -0.8(-0.3219) - 0.2(-2.3219) \approx 0.2575 + 0.4644 = 0.7219
+\]
+\[
+G(0.8) = 2(0.8)(0.2) = 2(0.16) = 0.32
+\]
+Comparing the shapes (scaled), Entropy tends to penalize impurity slightly more near the middle ($p=0.5$) and has a higher peak value ($1.0$ vs $0.5$). However, Gini is computationally cheaper as it avoids logarithms.
+
+\textbf{Part B:}
+Suppose we have a node with class probabilities $p_1, \dots, p_K$.
+We pick a random data point from this node; it belongs to class $k$ with probability $p_k$.
+Now, we assign a label to this point by randomly sampling from the node's class distribution. We predict class $j$ with probability $p_j$.
+The probability of \textit{error} (misclassification) is the probability that the true class $k$ is not equal to the predicted class $j$:
+\[
+P(\text{Error}) = \sum_{k=1}^K P(\text{True } = k) \times P(\text{Predicted } \neq k)
+\]
+\[
+P(\text{Error}) = \sum_{k=1}^K p_k (1 - p_k)
+\]
+\[
+P(\text{Error}) = \sum_{k=1}^K (p_k - p_k^2) = \sum_{k=1}^K p_k - \sum_{k=1}^K p_k^2
+\]
+Since $\sum p_k = 1$:
+\[
+P(\text{Error}) = 1 - \sum_{k=1}^K p_k^2
+\]
+This is exactly the definition of the Gini Index. Thus, Gini measures the expected error rate of a random classifier drawn from the distribution.
+
+\newpage
+
+% --- Question 3 ---
+\noindent\textbf{Question 3: Bootstrapping and Item Frequency (Total: 10 Marks)}
+
+In Bagging, we construct $B$ bootstrap samples, each of size $N$, drawn from the original dataset of size $N$ with replacement.
+
+\textbf{Part A (5 Marks):} What is the probability that a specific observation $x_i$ appears \textit{exactly} $k$ times in a single bootstrap sample? Derive the formula for finite $N$, and then show the limit distribution as $N \to \infty$.
+
+\textbf{Part B (5 Marks):} Using the result from Part A (specifically for $k=0$), explain why approximately one-third of the data is left out of each bootstrap sample (Out-of-Bag), and derive the exact numerical limit.
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 3:}
+
+\textbf{Part A:}
+The probability of selecting a specific observation $x_i$ in a single draw is $1/N$. The probability of not selecting it is $1 - 1/N$.
+Since we draw $N$ times independently, the number of times $x_i$ appears, let's call it $K$, follows a Binomial distribution $B(n=N, p=1/N)$.
+The probability of exactly $k$ occurrences is:
+\[
+P(K=k) = \binom{N}{k} \left(\frac{1}{N}\right)^k \left(1 - \frac{1}{N}\right)^{N-k}
+\]
+As $N \to \infty$, the Binomial distribution $B(N, \lambda/N)$ converges to a Poisson distribution with parameter $\lambda$. Here $\lambda = N \times (1/N) = 1$.
+Thus:
+\[
+\lim_{N \to \infty} P(K=k) = \frac{e^{-\lambda} \lambda^k}{k!} = \frac{e^{-1} 1^k}{k!} = \frac{1}{e \cdot k!}
+\]
+
+\textbf{Part B:}
+The probability that an observation is Out-of-Bag (OOB) corresponds to the case where it appears exactly $k=0$ times.
+Using the finite formula:
+\[
+P(K=0) = \left(1 - \frac{1}{N}\right)^N
+\]
+Using the Poisson limit derived in Part A with $k=0$:
+\[
+\lim_{N \to \infty} P(K=0) = \frac{1}{e \cdot 0!} = \frac{1}{e}
+\]
+Numerically, $e \approx 2.718$, so $1/e \approx 0.368$.
+This means roughly $36.8\%$ of the original data is not selected in a given bootstrap sample. Consequently, $1 - 0.368 = 63.2\%$ of the unique data is used for training.
+
+\newpage
+
+% --- Question 4 ---
+\noindent\textbf{Question 4: Cost-Complexity Pruning (Total: 10 Marks)}
+
+To prevent overfitting, Decision Trees are often pruned. Cost-Complexity Pruning minimizes the objective function:
+\[ R_\alpha(T) = R(T) + \alpha |T| \]
+where $R(T)$ is the training error (e.g., RSS or misclassification rate), $|T|$ is the number of terminal nodes, and $\alpha \ge 0$ is a complexity parameter.
+
+\textbf{Part A (5 Marks):} Explain the trade-off controlled by $\alpha$. What happens to the tree structure when $\alpha = 0$ versus when $\alpha \to \infty$?
+
+\textbf{Part B (5 Marks):} Consider a specific node $t$ in a tree $T$. This node can either be kept as an internal node with a subtree $T_t$ rooted at it, or pruned to become a single leaf $\{t\}$.
+Derive the condition (inequality) for $\alpha$ under which pruning the subtree $T_t$ becomes optimal (i.e., when the cost of the single node becomes less than or equal to the cost of the subtree).
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 4:}
+
+\textbf{Part A:}
+$\alpha$ controls the penalty for model complexity (tree size).
+\begin{itemize}
+    \item When $\alpha = 0$, the penalty term vanishes. The algorithm minimizes only the training error $R(T)$, resulting in the largest possible tree (fully grown), which has low bias but high variance (likely overfitting).
+    \item When $\alpha \to \infty$, the penalty for having any additional node is extremely high. The algorithm will minimize $|T|$, resulting in the smallest possible tree: just the root node (a stump or even a constant), which has high bias but low variance (underfitting).
+\end{itemize}
+
+\textbf{Part B:}
+We compare the cost-complexity of keeping the subtree $T_t$ versus collapsing it into a single leaf $\{t\}$.
+Cost of keeping the subtree:
+\[ R_\alpha(T_t) = R(T_t) + \alpha |T_t| \]
+Cost of the single leaf node (pruned state):
+\[ R_\alpha(\{t\}) = R(t) + \alpha \cdot 1 \]
+We prune if the cost of the leaf is less than or equal to the cost of the subtree:
+\[ R(t) + \alpha \le R(T_t) + \alpha |T_t| \]
+\[ R(t) - R(T_t) \le \alpha (|T_t| - 1) \]
+\[ \alpha \ge \frac{R(t) - R(T_t)}{|T_t| - 1} \]
+The term on the RHS is often called the \textit{effective alpha} of the node. It represents the improvement in error per additional leaf node granted by the subtree. If $\alpha$ exceeds this value, the improvement is not worth the complexity cost, and we prune.
+
+\newpage
+
+% --- Question 5 ---
+\noindent\textbf{Question 5: Feature Importance in Random Forests (Total: 10 Marks)}
+
+Random Forests provide a measure of feature importance known as Mean Decrease Impurity (MDI).
+
+\textbf{Part A (5 Marks):} Mathematical definition: For a single tree $T$, the importance of feature $X_j$ is calculated based on the impurity decrease $\Delta i(t)$ at each node $t$. Write the formula for the importance of feature $X_j$ in a single tree, and then for the whole forest of $B$ trees.
+
+\textbf{Part B (5 Marks):} A known limitation of MDI is its bias towards certain types of features. Explain why a continuous feature with high cardinality (many unique values) or a categorical feature with many levels will artificially appear more important than a binary feature, even if they are equally informative.
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 5:}
+
+\textbf{Part A:}
+Let $i(t)$ be the impurity of node $t$ (e.g., Gini). The decrease in impurity for a split $s$ at node $t$ is:
+\[ \Delta i(s, t) = i(t) - \frac{N_{left}}{N_t}i(t_{left}) - \frac{N_{right}}{N_t}i(t_{right}) \]
+The importance of feature $X_j$ in a single tree $T$ is the sum of these decreases over all nodes $t$ where $X_j$ is used for splitting:
+\[ \text{Imp}(X_j, T) = \sum_{t \in T, v(s_t) = X_j} p(t) \Delta i(s_t, t) \]
+where $p(t)$ is the proportion of samples reaching node $t$.
+For the Random Forest with $B$ trees, we average this value:
+\[ \text{Imp}(X_j) = \frac{1}{B} \sum_{b=1}^B \text{Imp}(X_j, T_b) \]
+
+\textbf{Part B:}
+Features with high cardinality (many unique values) offer many more potential split points.
+For a continuous variable with $N$ unique values, there are $N-1$ possible splits. For a binary variable, there is only 1.
+Purely by chance, a variable with more split options is more likely to find a split that reduces impurity slightly on the training data (overfitting the noise), especially deep in the tree. This results in the feature being selected more often and accumulating higher "importance" scores, even if it has no true predictive power on unseen data. This is why Permutation Importance is often preferred as an unbiased alternative.
+
+\newpage
+
+% --- Question 6 ---
+\noindent\textbf{Question 6: Bagging and Base Learner Stability (Total: 10 Marks)}
+
+Bagging is not equally effective for all types of models. Consider the difference between using Bagging on Decision Trees versus Linear Regression.
+
+\textbf{Part A (5 Marks):} Using the Bias-Variance decomposition argument, explain why Bagging is highly effective for Decision Trees (specifically deep ones).
+
+\textbf{Part B (5 Marks):} Explain why Bagging a standard Linear Regression model (OLS) typically yields negligible improvement (or sometimes degradation). What property of Linear Regression makes Bagging unnecessary?
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 6:}
+
+\textbf{Part A:}
+Deep Decision Trees are \textbf{low bias, high variance} models. They can model complex non-linear relationships (low bias) but are very sensitive to small changes in the training data (high variance).
+Bagging works primarily by reducing \textbf{variance}.
+Since the Bias of the averaged ensemble is roughly equal to the bias of a single tree, but the Variance is reduced by a factor related to the number of trees (and correlation), the total error (Bias$^2$ + Variance) decreases significantly.
+
+\textbf{Part B:}
+Linear Regression (Ordinary Least Squares) is a \textbf{low variance, high bias} model (assuming the true relationship is not perfectly linear). It is a "stable" learner: small changes in the training data (like those introduced by bootstrapping) produce very small changes in the fitted regression coefficients $\hat{\beta}$.
+Since the variance of a single Linear Regression model is already low, there is little "variance" for Bagging to reduce.
+Averaging multiple stable models results in a model very similar to the original one trained on the full dataset. Thus, Bagging offers little benefit and adds computational cost.
+
+\newpage
+
+% --- Question 7 ---
+\noindent\textbf{Question 7: Random Forest Hyperparameters (Total: 10 Marks)}
+
+In Random Forests, the parameter `min_samples_leaf` controls the minimum number of samples required to be at a leaf node.
+
+\textbf{Part A (5 Marks):} How does increasing `min_samples_leaf` from 1 to 50 affect the Bias and Variance of an \textit{individual} tree in the forest?
+
+\textbf{Part B (5 Marks):} In the context of a regression problem, describe geometrically how the prediction surface changes as `min_samples_leaf` increases. Why might a higher value be beneficial for noisy data?
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 7:}
+
+\textbf{Part A:}
+Increasing `min_samples_leaf` constrains the tree growth, forcing it to be shallower and less specific to the training data.
+\begin{itemize}
+    \item \textbf{Bias:} Increases. The tree cannot capture fine-grained patterns or high-frequency details in the data.
+    \item \textbf{Variance:} Decreases. The tree becomes more robust because leaf predictions are averages over more data points, making them less sensitive to individual outliers or noise.
+\end{itemize}
+
+\textbf{Part B:}
+A Decision Tree (or Random Forest) creates a prediction surface that is piecewise constant (a step function).
+\begin{itemize}
+    \item With `min_samples_leaf=1`, the surface is very jagged, potentially having a "step" for every single data point. It fits the noise perfectly.
+    \item As `min_samples_leaf` increases, the regions (steps) become larger and broader. The surface becomes "smoother" (fewer, larger plateaus).
+\end{itemize}
+For noisy data, the true signal is often smooth. A small `min_samples_leaf` would model the noise as signal. A larger value averages out the noise within larger regions, recovering the underlying trend more accurately (preventing overfitting).
+
+\newpage
+
+% --- Question 8 ---
+\noindent\textbf{Question 8: Out-of-Bag (OOB) vs. Cross-Validation (Total: 10 Marks)}
+
+A data scientist is deciding between using OOB error and 10-fold Cross-Validation (CV) to estimate the performance of a Random Forest.
+
+\textbf{Part A (5 Marks):} Explain the computational advantage of OOB error over K-fold CV for Random Forests. Why is OOB often cited as being "free"?
+
+\textbf{Part B (5 Marks):} Describe a specific scenario involving time-dependent data (e.g., stock prices) where using standard OOB error estimation would lead to a disastrously optimistic evaluation (data leakage), and explain why.
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 8:}
+
+\textbf{Part A:}
+In K-fold CV, you must retrain the model $K$ times. For a Random Forest, this would mean training $K$ separate forests, which is computationally expensive.
+OOB estimation uses the trees that have \textit{already} been trained. Since each tree is trained on a bootstrap sample (approx 63.2\% of data), the remaining 36.8\% (OOB) serve as a validation set \textit{for that specific tree}.
+By aggregating predictions for each row $x_i$ using only the trees where $x_i$ was OOB, we get an unbiased error estimate without training any additional models. It is "free" because it is a byproduct of the training process itself.
+
+\textbf{Part B:}
+In time-series data, observations are correlated over time (autocorrelation). Future data depends on past data.
+Standard Bootstrapping assumes independent and identically distributed (i.i.d.) data. It samples observations randomly from anywhere in the timeline.
+If we use OOB error:
+\begin{enumerate}
+    \item A tree might be trained on data from time $T+1$ and $T-1$.
+    \item The OOB sample for that tree might contain data from time $T$.
+    \item Since $T$ is heavily correlated with $T-1$ and $T+1$ (interpolation), the tree can predict $T$ easily.
+\end{enumerate}
+This breaks the requirement that the validation set must be strictly independent of the training set (specifically, no "future" information should be used to predict the "past" or vice versa in a way that leaks info). The OOB error will be artificially low, while the model will fail on true future data.
+
+\newpage
+
+% --- Question 9 ---
+\noindent\textbf{Question 9: Mathematical Representation of Trees (Total: 10 Marks)}
+
+A Decision Tree can be mathematically represented as a linear combination of indicator functions.
+
+\textbf{Part A (5 Marks):} Write the expression for a regression tree $T(x; \Theta)$ with $M$ terminal regions $R_1, \dots, R_M$ and constants $c_1, \dots, c_M$. Define the regions $R_m$ and constants $c_m$ mathematically in terms of the training data $(x_i, y_i)$.
+
+\textbf{Part B (5 Marks):} Suppose we change the loss function from Mean Squared Error (MSE) to Mean Absolute Error (MAE) to make the tree more robust to outliers. How does the calculation of the constant $c_m$ in a leaf node change?
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 9:}
+
+\textbf{Part A:}
+The tree function is:
+\[ f(x) = \sum_{m=1}^M c_m I(x \in R_m) \]
+where $I(\cdot)$ is the indicator function which is 1 if the condition is true, 0 otherwise.
+\begin{itemize}
+    \item The regions $R_m$ form a partition of the feature space, defined by the sequence of splits in the tree.
+    \item For a Regression Tree minimizing Mean Squared Error, the constant $c_m$ is the average of the target values $y_i$ for all training samples falling into region $R_m$:
+    \[ c_m = \text{avg}(y_i | x_i \in R_m) = \frac{1}{N_m} \sum_{x_i \in R_m} y_i \]
+\end{itemize}
+
+\textbf{Part B:}
+If the loss function is Mean Absolute Error (MAE), we minimize $\sum |y_i - c_m|$ for all $x_i \in R_m$.
+The value $c_m$ that minimizes the sum of absolute deviations is the \textbf{median} of the target values $y_i$ in that region, rather than the mean.
+\[ c_m = \text{median}(y_i | x_i \in R_m) \]
+Using the median makes the prediction for that leaf robust to extreme outliers in the target variable $Y$, which would otherwise skew the mean.
+
+\newpage
+
+% --- Question 10 ---
+\noindent\textbf{Question 10: Sources of Randomness (Total: 10 Marks)}
+
+Random Forest introduces two distinct sources of randomness to decorrelate trees.
+
+\textbf{Part A (5 Marks):} Identify these two sources. Explain what happens to the Random Forest algorithm if you remove the second source of randomness (feature subsampling) but keep the first? What is this specific algorithm called?
+
+\textbf{Part B (5 Marks):} What happens if you remove the first source (Bootstrapping) but keep the second (feature subsampling), assuming the dataset is large? How does this affect the diversity of the trees?
+
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+\textbf{Solution 10:}
+
+\textbf{Part A:}
+The two sources are:
+\begin{enumerate}
+    \item \textbf{Bootstrapping:} Training each tree on a random sample of the data with replacement.
+    \item \textbf{Random Feature Subsampling:} At each split, considering only a random subset of $m$ features out of $p$.
+\end{enumerate}
+If we remove feature subsampling (i.e., set $m=p$) but keep Bootstrapping, the algorithm becomes standard \textbf{Bagging} (Bootstrap Aggregating) with Decision Trees. The trees will be more correlated because they will all likely split on the same dominant features at the top of the tree.
+
+\textbf{Part B:}
+If we remove Bootstrapping (train every tree on the full original dataset) but keep Feature Subsampling:
+The trees will still be different because of the random feature selection at each node. However, the diversity is generally lower than using both methods.
+Bootstrapping perturbs the data distribution itself, causing trees to focus on different data instances. Feature subsampling perturbs the structure.
+Without bootstrapping, the algorithm is sometimes called "Random Subspace" method (if feature set is fixed for the whole tree) or just a variant of RF. In practice, the lack of data perturbation makes the trees more prone to overfitting the specific training set noise (high variance), and the ensemble might not generalize as well as standard RF.
+
+\end{document}
